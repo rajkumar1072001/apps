@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user savings targets, currency symbol, and notification read-aloud preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name (0-80 chars)."
+        },
+        "dailyTarget": {
+          "type": "integer",
+          "description": "Daily savings target in whole currency units (1-1000000)."
+        },
+        "monthlyGoal": {
+          "type": "integer",
+          "description": "Monthly savings goal in whole currency units (1-100000000)."
+        },
+        "currencySymbol": {
+          "type": "string",
+          "description": "Currency symbol such as INR or USD (1-5 chars)."
+        },
+        "speechLanguage": {
+          "type": "string",
+          "enum": ["en-IN", "en-US", "ta-IN"],
+          "description": "Preferred Android TextToSpeech locale tag for reading notifications aloud."
+        },
+        "autoReadAlerts": {
+          "type": "boolean",
+          "description": "Whether incoming notifications should automatically be read aloud."
+        },
+        "captureUpiOnly": {
+          "type": "boolean",
+          "description": "Whether to prioritize payment and banking notifications during capture."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "dailyTarget",
+        "monthlyGoal",
+        "currencySymbol",
+        "speechLanguage",
+        "autoReadAlerts",
+        "captureUpiOnly",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavingsEntry": {
+      "title": "SavingsEntry",
+      "description": "A single daily savings deposit recorded manually, from a notification amount, or from a reminder reply.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this savings entry."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Saved amount in whole currency units (1-10000000)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["DAILY_JAR", "UPI_SAVE", "CASH", "ROUND_UP", "BONUS", "BILL_SAVED"],
+          "description": "Category of the savings deposit."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note describing the saving (0-200 chars)."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Local date string in YYYY-MM-DD format."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["MANUAL", "NOTIFICATION", "REMINDER_REPLY"],
+          "description": "Origin of the savings record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "amount",
+        "category",
+        "note",
+        "dateKey",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReminderItem": {
+      "title": "ReminderItem",
+      "description": "A scheduled daily reminder with optional direct-reply notification writing.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this reminder."
+        },
+        "title": {
+          "type": "string",
+          "description": "Reminder title (1-80 chars)."
+        },
+        "message": {
+          "type": "string",
+          "description": "Reminder message body (0-200 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["SAVINGS", "BILL", "HABIT", "PERSONAL"],
+          "description": "Category for grouping and icon styling."
+        },
+        "hour": {
+          "type": "integer",
+          "description": "Scheduled hour in 24-hour format (0-23)."
+        },
+        "minute": {
+          "type": "integer",
+          "description": "Scheduled minute (0-59)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the alarm is currently active."
+        },
+        "allowQuickReply": {
+          "type": "boolean",
+          "description": "Whether to attach a RemoteInput direct-reply action to the notification."
+        },
+        "daysMask": {
+          "type": "integer",
+          "description": "Bitmask for repeat weekdays Mon=1..Sun=64 (1-127)."
+        },
+        "lastCompletedDate": {
+          "type": "string",
+          "description": "Last local YYYY-MM-DD date this reminder was completed or replied to (empty if none)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "message",
+        "category",
+        "hour",
+        "minute",
+        "enabled",
+        "allowQuickReply",
+        "daysMask",
+        "lastCompletedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NotificationLog": {
+      "title": "NotificationLog",
+      "description": "A captured mobile notification, reminder direct-reply, or quick note with optional detected currency amount.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this log entry."
+        },
+        "appName": {
+          "type": "string",
+          "description": "Source application name (1-60 chars)."
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Source Android package name (1-120 chars)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Notification title (0-120 chars)."
+        },
+        "body": {
+          "type": "string",
+          "description": "Notification text body (0-1000 chars)."
+        },
+        "userNote": {
+          "type": "string",
+          "description": "Written reply or personal note added by the user (0-500 chars)."
+        },
+        "detectedAmount": {
+          "type": "integer",
+          "description": "Detected currency amount in whole units (0 if none, max 10000000)."
+        },
+        "loggedToSavings": {
+          "type": "boolean",
+          "description": "Whether the detected amount was converted into a savings entry."
+        },
+        "readAloudCount": {
+          "type": "integer",
+          "description": "Number of times this notification has been spoken via TTS (0-1000)."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["TRANSACTION", "MESSAGE", "REMINDER_REPLY", "MANUAL_NOTE"],
+          "description": "Classification of the notification log entry."
+        },
+        "receivedAtMillis": {
+          "type": "integer",
+          "description": "Client epoch milliseconds when notification was captured."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "appName",
+        "packageName",
+        "title",
+        "body",
+        "userNote",
+        "detectedAmount",
+        "loggedToSavings",
+        "readAloudCount",
+        "kind",
+        "receivedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User profile, daily/monthly savings targets, and notification voice settings."
+    },
+    "/users/{userId}/savings/{entryId}": {
+      "schema": { "$ref": "#/entities/SavingsEntry" },
+      "description": "Daily savings deposits belonging to the user."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderItem" },
+      "description": "Scheduled daily reminders belonging to the user."
+    },
+    "/users/{userId}/notifications/{logId}": {
+      "schema": { "$ref": "#/entities/NotificationLog" },
+      "description": "Captured mobile notifications, TTS read logs, and user written notes/replies."
+    }
+  }
+}

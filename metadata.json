@@ -1,0 +1,6 @@
+{
+  "name": "SavePing",
+  "description": "Daily reminders, smart notification reader and quick reply log, and daily savings tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

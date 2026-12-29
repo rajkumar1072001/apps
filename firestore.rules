@@ -1,0 +1,211 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() <= 80 &&
+        data.dailyTarget is int && data.dailyTarget >= 1 && data.dailyTarget <= 1000000 &&
+        data.monthlyGoal is int && data.monthlyGoal >= 1 && data.monthlyGoal <= 100000000 &&
+        data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 5 &&
+        data.speechLanguage in ['en-IN', 'en-US', 'ta-IN'] &&
+        data.autoReadAlerts is bool &&
+        data.captureUpiOnly is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavingsEntry(data, userId) {
+      return data.userId == userId &&
+        data.amount is int && data.amount >= 1 && data.amount <= 10000000 &&
+        data.category in ['DAILY_JAR', 'UPI_SAVE', 'CASH', 'ROUND_UP', 'BONUS', 'BILL_SAVED'] &&
+        data.note is string && data.note.size() <= 200 &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.source in ['MANUAL', 'NOTIFICATION', 'REMINDER_REPLY'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReminderItem(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.message is string && data.message.size() <= 200 &&
+        data.category in ['SAVINGS', 'BILL', 'HABIT', 'PERSONAL'] &&
+        data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+        data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+        data.enabled is bool &&
+        data.allowQuickReply is bool &&
+        data.daysMask is int && data.daysMask >= 1 && data.daysMask <= 127 &&
+        data.lastCompletedDate is string && data.lastCompletedDate.size() <= 10 &&
+        (data.lastCompletedDate.size() == 0 || data.lastCompletedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotificationLog(data, userId) {
+      return data.userId == userId &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 60 &&
+        data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 120 &&
+        data.title is string && data.title.size() <= 120 &&
+        data.body is string && data.body.size() <= 1000 &&
+        data.userNote is string && data.userNote.size() <= 500 &&
+        data.detectedAmount is int && data.detectedAmount >= 0 && data.detectedAmount <= 10000000 &&
+        data.loggedToSavings is bool &&
+        data.readAloudCount is int && data.readAloudCount >= 0 && data.readAloudCount <= 1000 &&
+        data.kind in ['TRANSACTION', 'MESSAGE', 'REMINDER_REPLY', 'MANUAL_NOTE'] &&
+        data.receivedAtMillis is int && data.receivedAtMillis >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'dailyTarget', 'monthlyGoal',
+          'currencySymbol', 'speechLanguage', 'autoReadAlerts',
+          'captureUpiOnly', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'dailyTarget', 'monthlyGoal',
+          'currencySymbol', 'speechLanguage', 'autoReadAlerts',
+          'captureUpiOnly', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'dailyTarget', 'monthlyGoal',
+          'currencySymbol', 'speechLanguage', 'autoReadAlerts',
+          'captureUpiOnly', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /savings/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(entryId) &&
+          incoming().keys().hasAll([
+            'userId', 'amount', 'category', 'note',
+            'dateKey', 'source', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'amount', 'category', 'note',
+            'dateKey', 'source', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidSavingsEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(entryId) &&
+          isValidSavingsEntry(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'amount', 'category', 'note', 'dateKey', 'source', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(reminderId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'message', 'category', 'hour', 'minute',
+            'enabled', 'allowQuickReply', 'daysMask', 'lastCompletedDate',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'message', 'category', 'hour', 'minute',
+            'enabled', 'allowQuickReply', 'daysMask', 'lastCompletedDate',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidReminderItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(reminderId) &&
+          isValidReminderItem(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'message', 'category', 'hour', 'minute',
+            'enabled', 'allowQuickReply', 'daysMask', 'lastCompletedDate', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      match /notifications/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          incoming().keys().hasAll([
+            'userId', 'appName', 'packageName', 'title', 'body', 'userNote',
+            'detectedAmount', 'loggedToSavings', 'readAloudCount', 'kind',
+            'receivedAtMillis', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'appName', 'packageName', 'title', 'body', 'userNote',
+            'detectedAmount', 'loggedToSavings', 'readAloudCount', 'kind',
+            'receivedAtMillis', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidNotificationLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidNotificationLog(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'userNote', 'loggedToSavings', 'readAloudCount', 'detectedAmount', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

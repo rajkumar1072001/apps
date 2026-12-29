@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">SavePing</string>
+    <string name="notification_listener_label">SavePing Smart Alert Reader</string>
+    <string name="channel_reminders_name">Daily Reminders</string>
+    <string name="channel_reminders_desc">Scheduled daily savings and habit check-in notifications with quick reply.</string>
+    <string name="channel_alerts_name">Interactive Alerts</string>
+    <string name="channel_alerts_desc">Test and confirmation notifications for reading aloud and writing quick replies.</string>
+    <string name="sign_in_tagline">Daily reminders, smart notification read &amp; reply, and effortless savings — synced safely to your account.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_savings">Savings</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_reminders">Reminders</string>
+    <string name="action_add_saving">Add saving</string>
+    <string name="action_add_reminder">New reminder</string>
+    <string name="action_add_note">Write note</string>
+    <string name="action_read_aloud">Read aloud</string>
+    <string name="action_stop_reading">Stop</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_enable_access">Enable access</string>
+    <string name="action_allow_notifications">Allow alerts</string>
+    <string name="action_send_test">Send test alert</string>
+    <string name="cd_app_logo">SavePing logo</string>
+    <string name="cd_hero_banner">Abstract emerald and gold savings banner</string>
+    <string name="cd_auth_illustration">Piggy bank jar with floating coins and reminder bell</string>
+    <string name="cd_empty_alerts">Floating notification envelope transforming into notes</string>
+</resources>
